@@ -183,3 +183,187 @@ button.secondary {
 button.secondary:hover {
   background: #d8dadf;
 }
+
+/* --- Вкладки и дневник трат (этап 4) --- */
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tab {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+  padding: 12px;
+  font-size: 1rem;
+  color: #1c1e21;
+  background: #e4e6eb;
+}
+
+.tab:hover {
+  background: #d8dadf;
+}
+
+.tab.active {
+  color: #fff;
+  background: #1877f2;
+}
+
+.tab.active:hover {
+  background: #145dbf;
+}
+
+.tab-content h2 {
+  font-size: 1.1rem;
+  margin: 18px 0 10px;
+}
+
+.hint {
+  padding: 14px;
+  font-size: 0.95rem;
+  background: #fff3cd;
+  border-radius: 10px;
+}
+
+#custom-category.hidden {
+  display: none;
+}
+
+.month-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.month-row label {
+  margin: 0;
+}
+
+.month-row input {
+  flex: 1;
+}
+
+.expense-form {
+  display: grid;
+  gap: 10px;
+}
+
+.expense-form input,
+.expense-form select {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;
+  border: 1px solid #ccd0d5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.expense-form button {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 480px) {
+  .expense-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+#custom-category {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 12px;
+  background: #f0f2f5;
+  border-radius: 10px;
+}
+
+#custom-category input {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px;
+  border: 1px solid #ccd0d5;
+  border-radius: 8px;
+}
+
+#custom-category select {
+  padding: 10px;
+  border: 1px solid #ccd0d5;
+  border-radius: 8px;
+}
+
+#custom-category button {
+  width: auto;
+  margin-top: 0;
+  padding: 10px 16px;
+}
+
+.summary.ok {
+  background: #e6f4ea;
+}
+
+.summary.over {
+  background: #fdecea;
+}
+
+.summary .detail {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.summary.ok .detail {
+  color: #1e7e34;
+}
+
+.summary.over .detail {
+  color: #c0392b;
+}
+
+#expense-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#expense-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  background: #f0f2f5;
+  border-radius: 10px;
+}
+
+#expense-list li.empty {
+  justify-content: center;
+  color: #65676b;
+}
+
+.exp-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-amount {
+  font-weight: 700;
+}
+
+#expense-list .del {
+  width: auto;
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: #1c1e21;
+  background: #e4e6eb;
+}
+
+#expense-list .del:hover {
+  background: #d8dadf;
+}
