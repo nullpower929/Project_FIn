@@ -121,9 +121,24 @@ document.getElementById('calculate').addEventListener('click', () => {
   document.getElementById('r6').textContent = formatBYN(r.investments);
 
   // сохраняем план — он нужен дневнику для потолков
-  save(LS.plan, { salary, expenses: planExpenses });
+  const capital = parseFloat(document.getElementById('capital').value);
+  save(LS.plan, { salary, expenses: planExpenses, capital: isNaN(capital) ? null : capital });
   status.textContent = 'План сохранён — можно вести дневник на вкладке «💸 Дневник трат».';
 
+  // прогресс к цели (если введён текущий капитал)
+  const progress = document.getElementById('progress');
+  const capitalGoal = planExpenses * 300;
+
+  if (!isNaN(capital) && capital >= 0 && capitalGoal > 0) {
+    document.getElementById('p1').textContent = formatBYN((capital * 0.04) / 12);
+    document.getElementById('p2').textContent =
+      ((capital / capitalGoal) * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%';
+    const left = capitalGoal - capital;
+    document.getElementById('p3').textContent = left > 0 ? formatBYN(left) : 'Цель достигнута 🎉';
+    progress.classList.remove('hidden');
+  } else {
+    progress.classList.add('hidden');
+  }
   saveHistory({ date: new Date().toISOString(), salary, expenses: planExpenses, ...r });
   renderHistory();
 });
@@ -415,23 +430,64 @@ function renderDiary() {
     sums[item.group] = (sums[item.group] || 0) + item.amount;
   }
 
-  for (const group of ['housing', 'joys', 'mandatory']) {
-    const ceiling = plan.salary * CEILINGS[group];
-    const fact = sums[group];
-    const diff = fact - ceiling;
-    const card = document.getElementById('sum-' + group);
+  // Жильё и Радости — отдельно; Обязательное — включая жильё (правка: было 110% → стало 55%)
+  const checks = [
+    { id: 'sum-housing', fact: sums.housing, ceiling: plan.salary * CEILINGS.housing },
+    { id: 'sum-joys', fact: sums.joys, ceiling: plan.salary * CEILINGS.joys },
+    { id: 'sum-mandatory', fact: sums.housing + sums.mandatory, ceiling: plan.salary * CEILINGS.mandatory },
+  ];
+
+  for (const c of checks) {
+    const diff = c.fact - c.ceiling;
+    const card = document.getElementById(c.id);
     const detail = card.querySelector('.detail');
 
-    card.querySelector('.value').textContent = formatBYN(fact);
+    card.querySelector('.value').textContent = formatBYN(c.fact);
     card.classList.remove('ok', 'over');
 
     if (diff > 0) {
       card.classList.add('over');
-      detail.textContent = `потолок ${formatBYN(ceiling)} · перерасход ${formatBYN(diff)} 🔴`;
+      detail.textContent = `потолок ${formatBYN(c.ceiling)} · перерасход ${formatBYN(diff)} 🔴`;
     } else {
       card.classList.add('ok');
-      detail.textContent = `потолок ${formatBYN(ceiling)} · осталось ${formatBYN(-diff)} 🟢`;
+      detail.textContent = `потолок ${formatBYN(c.ceiling)} · осталось ${formatBYN(-diff)} 🟢`;
     }
+  }
+
+  // Норма сбережений: (ЗП − фактические траты) ÷ ЗП, цель ≥ 20%
+  const totalFact = sums.housing + sums.joys + sums.mandatory;
+  const savingsCard = document.getElementById('sum-savings');
+  const savingsValue = savingsCard.querySelector('.value');
+  const savingsDetail = savingsCard.querySelector('.detail');
+  savingsCard.classList.remove('ok', 'over');
+
+  if (plan.salary > 0) {
+    const rate = ((plan.salary - totalFact) / plan.salary) * 100;
+    savingsValue.textContent = rate.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%';
+    if (rate >= 20) {
+      savingsCard.classList.add('ok');
+      savingsDetail.textContent = 'норма ≥ 20% — в норме 🟢';
+    } else {
+      savingsCard.classList.add('over');
+      savingsDetail.textContent = 'норма ≥ 20% — ниже нормы 🔴';
+    }
+  } else {
+    savingsValue.textContent = '—';
+    savingsDetail.textContent = 'укажите ЗП в плане';
+  }
+
+  // Прогноз до конца месяца (для текущего месяца)
+  const forecastEl = document.getElementById('forecast');
+  const now = new Date();
+
+  if (month === currentMonthStr()) {
+    const day = now.getDate();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const projected = day > 0 ? (totalFact / day) * daysInMonth : totalFact;
+    forecastEl.textContent =
+      `Факт ${formatBYN(totalFact)} из плана ${formatBYN(plan.expenses)} · прогноз к концу месяца ${formatBYN(projected)}`;
+  } else {
+    forecastEl.textContent = `Факт ${formatBYN(totalFact)} из плана ${formatBYN(plan.expenses)}`;
   }
 
   renderExpenseList(items);
@@ -523,7 +579,7 @@ function renderCharts() {
   content.classList.remove('hidden');
 
   const plan = load(LS.plan, null);
-  const ceilingTotal = plan ? plan.salary * 0.9 : null; // 35% + 5% + 50%
+  const planTotal = plan && plan.expenses > 0 ? plan.expenses : null; // линия плановых трат
 
   // 1. Траты по месяцам: столбики по группам + линия суммы потолков
   const datasets = [
@@ -532,11 +588,11 @@ function renderCharts() {
     { type: 'bar', label: '🧾 Обязательное', data: stats.map((s) => s.mandatory), backgroundColor: '#43a047', stack: 'a' },
   ];
 
-  if (ceilingTotal !== null) {
+  if (planTotal !== null) {
     datasets.push({
       type: 'line',
-      label: 'Потолок (90% ЗП)',
-      data: stats.map(() => ceilingTotal),
+      label: 'План на месяц',
+      data: stats.map(() => planTotal),
       borderColor: '#e53935',
       borderDash: [6, 4],
       borderWidth: 2,
@@ -595,6 +651,19 @@ function renderCharts() {
       },
     },
   });
+}
+
+// ===== Пресеты: готовые показатели при первом открытии (этап 7) =====
+const PRESET_INDICATORS = [
+  { name: 'Консервативный капитал (3,5%)', base: 'expenses', factor: 343 },
+  { name: 'Подушка на 6 месяцев', base: 'expenses', factor: 6 },
+  { name: 'Годовые сбережения (20% ЗП)', base: 'salary', factor: 2.4 },
+  { name: 'Фонд «месяц без ЗП»', base: 'expenses', factor: 1 },
+  { name: 'ЗП до вычетов (при ставке 13%)', base: 'salary', factor: 1.149 },
+];
+
+if (localStorage.getItem(LS.indicators) === null) {
+  save(LS.indicators, PRESET_INDICATORS.map((p, i) => ({ id: `preset-${i}`, ...p })));
 }
 
 // ===== Инициализация =====
