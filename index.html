@@ -14,6 +14,7 @@
     <nav class="tabs">
       <button class="tab active" data-tab="plan">📋 План</button>
       <button class="tab" data-tab="fact">💸 Дневник трат</button>
+      <button class="tab" data-tab="charts">📈 Графики</button>
     </nav>
 
     <!-- Вкладка: План -->
@@ -120,8 +121,29 @@
         <ul id="expense-list"></ul>
       </div>
     </section>
+
+    <!-- Вкладка: Графики -->
+    <section id="tab-charts" class="tab-content hidden">
+      <div id="charts-empty" class="hint hidden">
+        Пока нет записей — добавьте траты на вкладке «💸 Дневник трат», и здесь появятся графики.
+      </div>
+
+      <div id="charts-content" class="hidden">
+        <h2>Траты по месяцам</h2>
+        <div class="chart-box">
+          <canvas id="chart-months"></canvas>
+        </div>
+
+        <h2>Структура последнего месяца</h2>
+        <p id="chart-month-label" class="status"></p>
+        <div class="chart-box chart-box-small">
+          <canvas id="chart-structure"></canvas>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <script src="chart.umd.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

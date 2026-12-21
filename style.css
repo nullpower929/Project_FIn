@@ -367,3 +367,16 @@ button.secondary:hover {
 #expense-list .del:hover {
   background: #d8dadf;
 }
+
+/* --- Графики (этап 5) --- */
+
+.chart-box {
+  position: relative;
+  height: 320px;
+}
+
+.chart-box-small {
+  height: 280px;
+  max-width: 420px;
+  margin: 0 auto;
+}
