@@ -4,6 +4,8 @@ const LS = {
   plan: 'fin_plan',
   expenses: 'fin_expenses',
   categories: 'fin_custom_categories',
+  indicators: 'fin_custom_indicators',
+  reminder: 'fin_reminder_dismissed',
 };
 
 function load(key, fallback) {
@@ -165,6 +167,130 @@ function renderHistory() {
 document.getElementById('clear-history').addEventListener('click', () => {
   save(LS.history, []);
   renderHistory();
+});
+
+// ===== Свои показатели (этап 6) =====
+
+function getIndicators() {
+  return load(LS.indicators, []);
+}
+
+function renderCustomIndicators() {
+  const list = document.getElementById('ind-list');
+  const indicators = getIndicators();
+  const salary = parseFloat(document.getElementById('salary').value);
+  const planExpenses = parseFloat(document.getElementById('expenses').value);
+
+  list.innerHTML = '';
+
+  for (const ind of indicators) {
+    const base = ind.base === 'salary' ? salary : planExpenses;
+    const value = isNaN(base) ? null : base * ind.factor;
+
+    const card = document.createElement('div');
+    card.className = 'result custom-ind';
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent =
+      `${ind.name} · ${ind.base === 'salary' ? 'ЗП' : 'траты'} × ${ind.factor.toLocaleString('ru-RU')}`;
+
+    const val = document.createElement('span');
+    val.className = 'value';
+    val.textContent = value === null ? '—' : formatBYN(value);
+
+    const del = document.createElement('button');
+    del.className = 'ind-del';
+    del.textContent = '✕';
+    del.title = 'Удалить показатель';
+    del.addEventListener('click', () => deleteIndicator(ind.id));
+
+    card.appendChild(name);
+    card.appendChild(val);
+    card.appendChild(del);
+    list.appendChild(card);
+  }
+}
+
+function deleteIndicator(id) {
+  save(LS.indicators, getIndicators().filter((i) => i.id !== id));
+  document.getElementById('ind-status').textContent = 'Показатель удалён.';
+  renderCustomIndicators();
+}
+
+document.getElementById('ind-add').addEventListener('click', () => {
+  const nameInput = document.getElementById('ind-name');
+  const factorInput = document.getElementById('ind-factor');
+  const base = document.getElementById('ind-base').value;
+  const name = nameInput.value.trim();
+  const factor = parseFloat(factorInput.value);
+  const status = document.getElementById('ind-status');
+
+  if (!name) {
+    status.textContent = 'Введите название показателя.';
+    return;
+  }
+  if (isNaN(factor) || factor <= 0) {
+    status.textContent = 'Введите множитель больше нуля (например, 0,3 или 300).';
+    return;
+  }
+
+  const indicators = getIndicators();
+  indicators.push({ id: Date.now() + Math.random(), name, base, factor });
+  save(LS.indicators, indicators);
+
+  nameInput.value = '';
+  factorInput.value = '';
+  status.textContent = `Показатель «${name}» добавлен.`;
+  renderCustomIndicators();
+});
+
+document.getElementById('salary').addEventListener('input', renderCustomIndicators);
+document.getElementById('expenses').addEventListener('input', renderCustomIndicators);
+
+// ===== Напоминание в конце месяца (этап 6) =====
+
+function prevMonthStr(m) {
+  let [y, mo] = m.split('-').map(Number);
+  mo -= 1;
+  if (mo === 0) {
+    mo = 12;
+    y -= 1;
+  }
+  return `${y}-${String(mo).padStart(2, '0')}`;
+}
+
+function checkReminder(now = new Date()) {
+  const banner = document.getElementById('reminder');
+  const textEl = document.getElementById('reminder-text');
+  const month = currentMonthStr();
+  const day = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+  const hasEntries = (m) => getExpenses().some((e) => e.date.startsWith(m));
+
+  let text = null;
+
+  if (day <= 7 && !hasEntries(prevMonthStr(month))) {
+    // новый месяц, а за прошлый записей нет
+    text = `Наступил новый месяц — внеси траты за ${monthLabel(prevMonthStr(month))}, пока не забыл(а).`;
+  } else if (day >= daysInMonth - 4 && !hasEntries(month)) {
+    // конец месяца, а записей за текущий нет
+    text = `Скоро конец месяца — не забудь внести фактические траты за ${monthLabel(month)}!`;
+  }
+
+  if (!text || localStorage.getItem(LS.reminder) === month) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  textEl.textContent = text;
+  banner.classList.remove('hidden');
+}
+
+document.getElementById('reminder-close').addEventListener('click', () => {
+  localStorage.setItem(LS.reminder, currentMonthStr());
+  document.getElementById('reminder').classList.add('hidden');
 });
 
 // ===== Дневник трат (этап 4) =====
@@ -477,3 +603,5 @@ document.getElementById('exp-date').value = todayStr();
 renderCategorySelect();
 renderHistory();
 renderDiary();
+renderCustomIndicators();
+checkReminder();

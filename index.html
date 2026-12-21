@@ -11,6 +11,11 @@
     <h1>💰 Финансовый помощник</h1>
     <p class="subtitle">План на месяц, дневник трат и контроль перерасхода (BYN)</p>
 
+    <div id="reminder" class="reminder hidden">
+      <span id="reminder-text"></span>
+      <button id="reminder-close" class="rem-close" title="Скрыть до следующего месяца">✕</button>
+    </div>
+
     <nav class="tabs">
       <button class="tab active" data-tab="plan">📋 План</button>
       <button class="tab" data-tab="fact">💸 Дневник трат</button>
@@ -56,6 +61,21 @@
           </div>
         </div>
         <p id="status" class="status"></p>
+      </section>
+
+      <section id="my-indicators" class="my-indicators">
+        <h2>➕ Свои показатели</h2>
+        <div class="ind-form">
+          <input type="text" id="ind-name" placeholder="Название, напр. Отпуск" aria-label="Название показателя">
+          <select id="ind-base" aria-label="База расчёта">
+            <option value="salary">от ЗП</option>
+            <option value="expenses">от плановых трат</option>
+          </select>
+          <input type="number" id="ind-factor" placeholder="Множитель, напр. 0,3" min="0" step="0.01" inputmode="decimal" aria-label="Множитель">
+          <button id="ind-add" class="secondary">Добавить показатель</button>
+        </div>
+        <p id="ind-status" class="status"></p>
+        <div class="grid" id="ind-list"></div>
       </section>
 
       <section id="history" class="history hidden">
