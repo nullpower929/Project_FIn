@@ -3,57 +3,122 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Project_Fin — финансовый калькулятор</title>
+  <title>Project_Fin — финансовый помощник</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="card">
-    <h1>💰 Финансовый калькулятор</h1>
-    <p class="subtitle">Введите данные — получите расчёт по вашим правилам (BYN)</p>
+    <h1>💰 Финансовый помощник</h1>
+    <p class="subtitle">План на месяц, дневник трат и контроль перерасхода (BYN)</p>
 
-    <label for="salary">ЗП</label>
-    <input type="number" id="salary" placeholder="например, 2515" min="0" inputmode="decimal">
+    <nav class="tabs">
+      <button class="tab active" data-tab="plan">📋 План</button>
+      <button class="tab" data-tab="fact">💸 Дневник трат</button>
+    </nav>
 
-    <label for="expenses">Траты в месяц</label>
-    <input type="number" id="expenses" placeholder="например, 1500" min="0" inputmode="decimal">
+    <!-- Вкладка: План -->
+    <section id="tab-plan" class="tab-content">
+      <label for="salary">ЗП</label>
+      <input type="number" id="salary" placeholder="например, 2515" min="0" inputmode="decimal">
 
-    <button id="calculate">Рассчитать</button>
+      <label for="expenses">Плановые траты в месяц</label>
+      <input type="number" id="expenses" placeholder="например, 1500" min="0" inputmode="decimal">
 
-    <section id="results" class="results hidden">
-      <h2>Результаты</h2>
-      <div class="grid">
-        <div class="result">
-          <span class="name">Капитал для жизни на доходе</span>
-          <span class="value" id="r1">—</span>
+      <button id="calculate">Рассчитать</button>
+
+      <section id="results" class="results hidden">
+        <h2>Результаты</h2>
+        <div class="grid">
+          <div class="result">
+            <span class="name">Капитал для жизни на доходе</span>
+            <span class="value" id="r1">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Потолок обязательных трат</span>
+            <span class="value" id="r2">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Жильё (до 35%)</span>
+            <span class="value" id="r3">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Маленькие радости (до 5%)</span>
+            <span class="value" id="r4">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Подушка безопасности</span>
+            <span class="value" id="r5">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Инвестиции в месяц</span>
+            <span class="value" id="r6">—</span>
+          </div>
         </div>
-        <div class="result">
-          <span class="name">Потолок обязательных трат</span>
-          <span class="value" id="r2">—</span>
-        </div>
-        <div class="result">
-          <span class="name">Жильё (до 35%)</span>
-          <span class="value" id="r3">—</span>
-        </div>
-        <div class="result">
-          <span class="name">Маленькие радости (до 5%)</span>
-          <span class="value" id="r4">—</span>
-        </div>
-        <div class="result">
-          <span class="name">Подушка безопасности</span>
-          <span class="value" id="r5">—</span>
-        </div>
-        <div class="result">
-          <span class="name">Инвестиции в месяц</span>
-          <span class="value" id="r6">—</span>
-        </div>
-      </div>
-      <p id="status" class="status"></p>
+        <p id="status" class="status"></p>
+      </section>
+
+      <section id="history" class="history hidden">
+        <h2>📜 История расчётов</h2>
+        <ul id="history-list"></ul>
+        <button id="clear-history" class="secondary">Очистить историю</button>
+      </section>
     </section>
 
-    <section id="history" class="history hidden">
-      <h2>📜 История расчётов</h2>
-      <ul id="history-list"></ul>
-      <button id="clear-history" class="secondary">Очистить историю</button>
+    <!-- Вкладка: Дневник трат -->
+    <section id="tab-fact" class="tab-content hidden">
+      <div id="no-plan" class="hint hidden">
+        Сначала рассчитайте план на вкладке «📋 План» — потолки берутся оттуда.
+      </div>
+
+      <div id="diary">
+        <div class="month-row">
+          <label for="month-picker">Месяц:</label>
+          <input type="month" id="month-picker">
+        </div>
+
+        <h2>Добавить трату</h2>
+        <div class="expense-form">
+          <input type="number" id="exp-amount" placeholder="Сумма, Br" min="0" step="0.01" inputmode="decimal" aria-label="Сумма">
+          <select id="exp-category" aria-label="Категория"></select>
+          <input type="text" id="exp-comment" placeholder="На что потратил (необязательно)" aria-label="Комментарий">
+          <input type="date" id="exp-date" aria-label="Дата">
+          <button id="add-expense">Добавить трату</button>
+        </div>
+
+        <div id="custom-category" class="hidden">
+          <input type="text" id="custom-name" placeholder="Название своей категории" aria-label="Название категории">
+          <select id="custom-group" aria-label="Группа">
+            <option value="mandatory">→ Обязательное (50%)</option>
+            <option value="housing">→ Жильё (35%)</option>
+            <option value="joys">→ Радости (5%)</option>
+          </select>
+          <button id="save-category" class="secondary">Сохранить категорию</button>
+        </div>
+
+        <p id="diary-status" class="status"></p>
+
+        <h2>Итоги месяца</h2>
+        <div class="grid">
+          <div class="result summary" id="sum-housing">
+            <span class="name">🏠 Жильё — потолок 35% от ЗП</span>
+            <span class="value">—</span>
+            <span class="detail">—</span>
+          </div>
+          <div class="result summary" id="sum-joys">
+            <span class="name">🎉 Радости — потолок 5% от ЗП</span>
+            <span class="value">—</span>
+            <span class="detail">—</span>
+          </div>
+          <div class="result summary" id="sum-mandatory">
+            <span class="name">🧾 Обязательное — потолок 50% от ЗП</span>
+            <span class="value">—</span>
+            <span class="detail">—</span>
+          </div>
+        </div>
+
+        <h2>Записи за месяц</h2>
+        <ul id="expense-list"></ul>
+      </div>
     </section>
   </main>
 
