@@ -77,7 +77,9 @@ document.querySelectorAll('.tab').forEach((btn) => {
     const name = btn.dataset.tab;
     document.getElementById('tab-plan').classList.toggle('hidden', name !== 'plan');
     document.getElementById('tab-fact').classList.toggle('hidden', name !== 'fact');
+    document.getElementById('tab-charts').classList.toggle('hidden', name !== 'charts');
     if (name === 'fact') renderDiary();
+    if (name === 'charts') renderCharts();
   });
 });
 
@@ -355,6 +357,119 @@ function renderExpenseList(items) {
 }
 
 document.getElementById('month-picker').addEventListener('change', renderDiary);
+
+// ===== Графики (этап 5, Chart.js) =====
+const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+function monthLabel(m) {
+  const [y, mo] = m.split('-');
+  return `${MONTH_SHORT[Number(mo) - 1]} ${y.slice(2)}`;
+}
+
+function getMonthlyStats() {
+  const byMonth = {};
+  for (const e of getExpenses()) {
+    const m = e.date.slice(0, 7);
+    if (!byMonth[m]) byMonth[m] = { housing: 0, joys: 0, mandatory: 0 };
+    byMonth[m][e.group] = (byMonth[m][e.group] || 0) + e.amount;
+  }
+  return Object.keys(byMonth).sort().map((m) => ({ month: m, ...byMonth[m] }));
+}
+
+let monthsChart = null;
+let structureChart = null;
+
+function renderCharts() {
+  const stats = getMonthlyStats();
+  const empty = document.getElementById('charts-empty');
+  const content = document.getElementById('charts-content');
+
+  if (monthsChart) { monthsChart.destroy(); monthsChart = null; }
+  if (structureChart) { structureChart.destroy(); structureChart = null; }
+
+  if (stats.length === 0) {
+    empty.classList.remove('hidden');
+    content.classList.add('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  content.classList.remove('hidden');
+
+  const plan = load(LS.plan, null);
+  const ceilingTotal = plan ? plan.salary * 0.9 : null; // 35% + 5% + 50%
+
+  // 1. Траты по месяцам: столбики по группам + линия суммы потолков
+  const datasets = [
+    { type: 'bar', label: '🏠 Жильё', data: stats.map((s) => s.housing), backgroundColor: '#1877f2', stack: 'a' },
+    { type: 'bar', label: '🎉 Радости', data: stats.map((s) => s.joys), backgroundColor: '#f5a623', stack: 'a' },
+    { type: 'bar', label: '🧾 Обязательное', data: stats.map((s) => s.mandatory), backgroundColor: '#43a047', stack: 'a' },
+  ];
+
+  if (ceilingTotal !== null) {
+    datasets.push({
+      type: 'line',
+      label: 'Потолок (90% ЗП)',
+      data: stats.map(() => ceilingTotal),
+      borderColor: '#e53935',
+      borderDash: [6, 4],
+      borderWidth: 2,
+      pointRadius: 0,
+      stack: 'ceiling',
+    });
+  }
+
+  monthsChart = new Chart(document.getElementById('chart-months'), {
+    data: {
+      labels: stats.map((s) => monthLabel(s.month)),
+      datasets,
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: {
+          stacked: true,
+          ticks: { callback: (v) => v.toLocaleString('ru-RU') + ' Br' },
+        },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${(ctx.parsed.y ?? ctx.parsed).toLocaleString('ru-RU')} Br`,
+          },
+        },
+      },
+    },
+  });
+
+  // 2. Кольцо: структура последнего месяца с записями
+  const last = stats[stats.length - 1];
+  document.getElementById('chart-month-label').textContent = `Месяц: ${monthLabel(last.month)}`;
+
+  structureChart = new Chart(document.getElementById('chart-structure'), {
+    type: 'doughnut',
+    data: {
+      labels: ['🏠 Жильё', '🎉 Радости', '🧾 Обязательное'],
+      datasets: [{
+        data: [last.housing, last.joys, last.mandatory],
+        backgroundColor: ['#1877f2', '#f5a623', '#43a047'],
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.label}: ${ctx.parsed.toLocaleString('ru-RU')} Br`,
+          },
+        },
+      },
+    },
+  });
+}
 
 // ===== Инициализация =====
 document.getElementById('month-picker').value = currentMonthStr();
