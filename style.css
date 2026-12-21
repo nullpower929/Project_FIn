@@ -471,3 +471,9 @@ button.secondary:hover {
 .ind-del:hover {
   background: rgba(0, 0, 0, 0.08);
 }
+
+.note {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: #65676b;
+}

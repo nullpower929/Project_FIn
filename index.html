@@ -30,6 +30,11 @@
       <label for="expenses">Плановые траты в месяц</label>
       <input type="number" id="expenses" placeholder="например, 1500" min="0" inputmode="decimal">
 
+      <label for="capital">Текущий капитал (накоплено)</label>
+      <input type="number" id="capital" placeholder="например, 100000 — необязательно" min="0" inputmode="decimal">
+
+      <p class="note">Все проценты и потолки считаются от ЗП «на руки».</p>
+
       <button id="calculate">Рассчитать</button>
 
       <section id="results" class="results hidden">
@@ -61,6 +66,25 @@
           </div>
         </div>
         <p id="status" class="status"></p>
+      </section>
+
+      <section id="progress" class="results hidden">
+        <h2>🎯 Прогресс к цели</h2>
+        <div class="grid">
+          <div class="result">
+            <span class="name">Доход с капитала в месяц (4%)</span>
+            <span class="value" id="p1">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Прогресс к капиталу для свободы</span>
+            <span class="value" id="p2">—</span>
+          </div>
+          <div class="result">
+            <span class="name">Осталось накопить</span>
+            <span class="value" id="p3">—</span>
+          </div>
+        </div>
+        <p class="status">Цель — траты × 300 (правило 4%). Капитал вводится в поле выше.</p>
       </section>
 
       <section id="my-indicators" class="my-indicators">
@@ -131,11 +155,18 @@
             <span class="detail">—</span>
           </div>
           <div class="result summary" id="sum-mandatory">
-            <span class="name">🧾 Обязательное — потолок 50% от ЗП</span>
+            <span class="name">🧾 Обязательное (вкл. жильё) — потолок 50% от ЗП</span>
+            <span class="value">—</span>
+            <span class="detail">—</span>
+          </div>
+          <div class="result summary" id="sum-savings">
+            <span class="name">💰 Норма сбережений</span>
             <span class="value">—</span>
             <span class="detail">—</span>
           </div>
         </div>
+
+        <p id="forecast" class="status"></p>
 
         <h2>Записи за месяц</h2>
         <ul id="expense-list"></ul>
