@@ -8,6 +8,19 @@ const LS = {
   reminder: 'fin_reminder_dismissed',
 };
 
+// ===== Состояние облака (этап 8) — объявлено до первого save() =====
+const cloudConfigured =
+  typeof SUPABASE_URL === 'string' && SUPABASE_URL.trim() !== '' &&
+  typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY.trim() !== '' &&
+  typeof supabase !== 'undefined';
+
+let cloudReady = false;   // можно ли отправлять изменения в облако
+let cloudLoading = false; // идёт загрузка данных из облака
+let syncTimer = null;     // таймер отложенной отправки
+let sb = null;            // клиент Supabase
+let enteredUserId = null; // пользователь, чьи данные уже загружены
+let authMode = 'login';   // 'login' или 'register' на экране входа
+
 function load(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -19,6 +32,7 @@ function load(key, fallback) {
 
 function save(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
+  scheduleCloudSync(); // этап 8: каждое сохранение уходит в облако (если включено)
 }
 
 function formatBYN(value) {
@@ -98,19 +112,9 @@ function calculate(salary, planExpenses) {
   };
 }
 
-document.getElementById('calculate').addEventListener('click', () => {
-  const salary = parseFloat(document.getElementById('salary').value);
-  const planExpenses = parseFloat(document.getElementById('expenses').value);
-  const results = document.getElementById('results');
-  const status = document.getElementById('status');
-
-  results.classList.remove('hidden');
-
-  if (isNaN(salary) || isNaN(planExpenses) || salary < 0 || planExpenses < 0) {
-    status.textContent = 'Введите числа в оба поля (ЗП и траты).';
-    return;
-  }
-
+// Показать результаты плана (без сохранения — используется и при «Рассчитать»,
+// и при восстановлении данных после входа в облако)
+function renderPlanResults(salary, planExpenses, capital) {
   const r = calculate(salary, planExpenses);
 
   document.getElementById('r1').textContent = formatBYN(r.capital);
@@ -119,11 +123,6 @@ document.getElementById('calculate').addEventListener('click', () => {
   document.getElementById('r4').textContent = formatBYN(r.joys);
   document.getElementById('r5').textContent = formatBYN(r.cushion);
   document.getElementById('r6').textContent = formatBYN(r.investments);
-
-  // сохраняем план — он нужен дневнику для потолков
-  const capital = parseFloat(document.getElementById('capital').value);
-  save(LS.plan, { salary, expenses: planExpenses, capital: isNaN(capital) ? null : capital });
-  status.textContent = 'План сохранён — можно вести дневник на вкладке «💸 Дневник трат».';
 
   // прогресс к цели (если введён текущий капитал)
   const progress = document.getElementById('progress');
@@ -139,6 +138,29 @@ document.getElementById('calculate').addEventListener('click', () => {
   } else {
     progress.classList.add('hidden');
   }
+
+  return r;
+}
+
+document.getElementById('calculate').addEventListener('click', () => {
+  const salary = parseFloat(document.getElementById('salary').value);
+  const planExpenses = parseFloat(document.getElementById('expenses').value);
+  const results = document.getElementById('results');
+  const status = document.getElementById('status');
+
+  results.classList.remove('hidden');
+
+  if (isNaN(salary) || isNaN(planExpenses) || salary < 0 || planExpenses < 0) {
+    status.textContent = 'Введите числа в оба поля (ЗП и траты).';
+    return;
+  }
+
+  const capital = parseFloat(document.getElementById('capital').value);
+  const r = renderPlanResults(salary, planExpenses, capital);
+
+  // сохраняем план — он нужен дневнику для потолков
+  save(LS.plan, { salary, expenses: planExpenses, capital: isNaN(capital) ? null : capital });
+  status.textContent = 'План сохранён — можно вести дневник на вкладке «💸 Дневник трат».';
   saveHistory({ date: new Date().toISOString(), salary, expenses: planExpenses, ...r });
   renderHistory();
 });
@@ -674,3 +696,324 @@ renderHistory();
 renderDiary();
 renderCustomIndicators();
 checkReminder();
+
+// ===== Этап 8: вход, облако (Supabase), резервная копия =====
+
+const SYNCED_KEYS = [LS.plan, LS.expenses, LS.history, LS.categories, LS.indicators];
+
+// --- данные: сборка/применение пакета ---
+
+function collectData() {
+  const out = {};
+  for (const key of SYNCED_KEYS) out[key] = load(key, null);
+  return out;
+}
+
+function applyData(data) {
+  if (!data || typeof data !== 'object') return;
+  for (const key of SYNCED_KEYS) {
+    if (key in data) localStorage.setItem(key, JSON.stringify(data[key]));
+  }
+}
+
+// --- статус синхронизации ---
+
+function setSyncStatus(text, cls) {
+  const el = document.getElementById('sync-status');
+  el.textContent = text;
+  el.className = 'sync-status' + (cls ? ' ' + cls : '');
+}
+
+// --- автосохранение: каждое изменение уходит в облако (с задержкой) ---
+
+function scheduleCloudSync() {
+  if (!cloudReady || cloudLoading) return;
+  localStorage.setItem('fin_dirty', '1');
+  setSyncStatus('⏳ сохранение…');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloud, 800);
+}
+
+async function pushCloud() {
+  if (!sb || !cloudReady) return;
+  try {
+    const { data: authData } = await sb.auth.getUser();
+    if (!authData.user) return;
+    const { error } = await sb.from('fin_data').upsert({
+      user_id: authData.user.id,
+      data: collectData(),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+    localStorage.removeItem('fin_dirty');
+    setSyncStatus('☁ синхронизировано', 'ok');
+  } catch {
+    setSyncStatus('⚠ нет связи — данные сохранены в браузере', 'warn');
+  }
+}
+
+// --- полная перерисовка после загрузки данных из облака ---
+
+function renderAll() {
+  const plan = load(LS.plan, null);
+  if (plan) {
+    document.getElementById('salary').value = plan.salary;
+    document.getElementById('expenses').value = plan.expenses;
+    document.getElementById('capital').value = plan.capital ?? '';
+    document.getElementById('results').classList.remove('hidden');
+    renderPlanResults(plan.salary, plan.expenses, plan.capital ?? NaN);
+  }
+  renderCategorySelect();
+  renderHistory();
+  renderDiary();
+  renderCustomIndicators();
+  checkReminder();
+  const active = document.querySelector('.tab.active');
+  if (active && active.dataset.tab === 'charts') renderCharts();
+}
+
+// --- вход: подтягиваем данные пользователя из облака ---
+
+async function enterApp(user) {
+  enteredUserId = user.id;
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('account').classList.remove('hidden');
+  document.getElementById('account-email').textContent = user.email;
+
+  cloudLoading = true;
+  let needPush = localStorage.getItem('fin_dirty') === '1'; // были правки без связи — отправляем их
+
+  if (!needPush) {
+    try {
+      const { data, error } = await sb.from('fin_data')
+        .select('data').eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+      if (data && data.data && Object.keys(data.data).length > 0) {
+        applyData(data.data);   // облако главнее — восстанавливаем экран
+        renderAll();
+      } else {
+        needPush = true;        // в облаке пусто — отправляем данные с этого устройства
+      }
+    } catch {
+      needPush = true;          // нет связи — попробуем отправить то, что есть
+    }
+  }
+
+  cloudLoading = false;
+  cloudReady = true;
+
+  if (needPush) {
+    scheduleCloudSync();
+  } else {
+    setSyncStatus('☁ синхронизировано', 'ok');
+  }
+}
+
+// --- экран входа ---
+
+function showAuth() {
+  document.getElementById('account').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  setAuthMessage('', '');
+}
+
+function setAuthMessage(text, kind) {
+  const el = document.getElementById('auth-error');
+  el.textContent = text;
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function authErrorText(err) {
+  const msg = (err && err.message) || '';
+  if (msg.includes('Invalid login credentials')) return 'Неверный email или пароль.';
+  if (msg.includes('already registered')) return 'Такой email уже зарегистрирован — переключитесь на «Вход».';
+  if (msg.includes('at least 6') || msg.includes('Password should')) return 'Пароль должен быть не короче 6 символов.';
+  if (msg.includes('Email not confirmed')) return 'Подтвердите email по ссылке из письма.';
+  if (msg.includes('valid email') || msg.includes('invalid format')) return 'Проверьте формат email.';
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('FetchError')) {
+    return 'Нет интернета — проверьте соединение.';
+  }
+  return msg ? `Ошибка: ${msg}` : 'Неизвестная ошибка, попробуйте ещё раз.';
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('auth-tab-register').classList.toggle('active', mode === 'register');
+  document.getElementById('auth-submit').textContent = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('auth-forgot').classList.toggle('hidden', mode !== 'login');
+  document.getElementById('auth-password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  setAuthMessage('', '');
+}
+
+async function authSubmit() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const btn = document.getElementById('auth-submit');
+
+  if (!email || !password) {
+    setAuthMessage('Введите email и пароль.', 'err');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Подождите…';
+
+  try {
+    if (authMode === 'register') {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      document.getElementById('auth-password').value = '';
+      if (data.session) {
+        // подтверждение email выключено — вошли сразу, дальше всё сделает handleSession
+      } else {
+        setAuthMessage('Аккаунт создан! Подтвердите email по ссылке из письма и войдите.', 'ok');
+        setAuthMode('login');
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      document.getElementById('auth-password').value = '';
+      // успешный вход обработает handleSession (onAuthStateChange)
+    }
+  } catch (e) {
+    setAuthMessage(authErrorText(e), 'err');
+  }
+
+  btn.disabled = false;
+  btn.textContent = authMode === 'login' ? 'Войти' : 'Зарегистрироваться';
+}
+
+// --- реакция на смену сессии (вход, выход, загрузка страницы) ---
+
+function handleSession(event, session) {
+  if (!session) {
+    enteredUserId = null;
+    cloudReady = false;
+    clearTimeout(syncTimer);
+    if (event === 'SIGNED_OUT') clearLocalData(); // выход = данные не остаются на устройстве
+    showAuth();
+    return;
+  }
+  if (session.user.id === enteredUserId) return; // уже вошли — не грузим повторно
+  enterApp(session.user);
+}
+
+function clearLocalData() {
+  for (const key of SYNCED_KEYS) localStorage.removeItem(key);
+  localStorage.removeItem('fin_dirty');
+}
+
+// --- кнопки экрана входа ---
+
+document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
+document.getElementById('auth-submit').addEventListener('click', authSubmit);
+
+document.getElementById('auth-forgot').addEventListener('click', async () => {
+  const email = document.getElementById('auth-email').value.trim();
+  if (!email) {
+    setAuthMessage('Сначала введите email.', 'err');
+    return;
+  }
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) throw error;
+    setAuthMessage(`Письмо со ссылкой для смены пароля отправлено на ${email}.`, 'ok');
+  } catch (e) {
+    setAuthMessage(authErrorText(e), 'err');
+  }
+});
+
+// --- выход: сначала дожидаемся сохранения, потом чистим данные устройства ---
+
+document.getElementById('logout').addEventListener('click', async () => {
+  const btn = document.getElementById('logout');
+  if (localStorage.getItem('fin_dirty') === '1') {
+    btn.disabled = true;
+    btn.textContent = 'Сохранение…';
+    await pushCloud();
+    btn.disabled = false;
+    btn.textContent = 'Выйти';
+    if (localStorage.getItem('fin_dirty') === '1' &&
+        !confirm('Не удалось сохранить изменения в облако (нет связи?). Всё равно выйти? Данные на этом устройстве удалятся.')) {
+      return;
+    }
+  }
+  await sb.auth.signOut();
+});
+
+// --- резервная копия: экспорт и импорт файла ---
+
+function exportData() {
+  const payload = {
+    app: 'Project_Fin',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: collectData(),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `project-fin-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  document.getElementById('data-status').textContent =
+    `Файл project-fin-${todayStr()}.json скачан — сохраните его в надёжном месте.`;
+}
+
+function importData(file) {
+  const status = document.getElementById('data-status');
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    let payload;
+    try {
+      payload = JSON.parse(reader.result);
+    } catch {
+      status.textContent = 'Файл не похож на нашу выгрузку (это не JSON).';
+      return;
+    }
+
+    const data = payload && payload.data;
+    if (!data || typeof data !== 'object' || !(LS.plan in data || LS.expenses in data)) {
+      status.textContent = 'В файле нет данных Project_Fin — выберите другой файл.';
+      return;
+    }
+
+    if (!confirm('Заменить текущие данные данными из файла? Текущие данные будут потеряны.')) {
+      status.textContent = 'Импорт отменён.';
+      return;
+    }
+
+    applyData(data);
+    renderAll();
+    if (cloudReady) scheduleCloudSync();
+    status.textContent = 'Данные из файла загружены и сохранены.';
+  };
+
+  reader.readAsText(file);
+}
+
+document.getElementById('export-btn').addEventListener('click', exportData);
+document.getElementById('import-btn').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+document.getElementById('import-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) importData(file);
+});
+
+// --- запуск: если ключи Supabase вставлены — включаем вход и облако ---
+
+if (cloudConfigured) {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange(handleSession);
+  sb.auth.getSession().then(({ data }) => {
+    handleSession('INITIAL_SESSION', data.session);
+  });
+}

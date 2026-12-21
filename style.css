@@ -477,3 +477,92 @@ button.secondary:hover {
   font-size: 0.85rem;
   color: #65676b;
 }
+
+/* --- Этап 8: вход, облако, резервная копия --- */
+
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #f0f2f5;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+
+.auth-screen.hidden {
+  display: none;
+}
+
+.auth-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  margin-top: 32px;
+}
+
+.auth-card h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+}
+
+#auth-error:not(:empty) {
+  font-weight: 600;
+}
+
+#auth-error.err {
+  color: #c0392b;
+}
+
+#auth-error.ok {
+  color: #1e7e34;
+}
+
+#auth-forgot {
+  margin-top: 10px;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  background: #f0f2f5;
+  border-radius: 10px;
+}
+
+.account.hidden {
+  display: none;
+}
+
+#account-email {
+  flex: 1;
+  min-width: 120px;
+  font-weight: 600;
+}
+
+.account .secondary {
+  margin-top: 0;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.sync-status {
+  color: #65676b;
+}
+
+.sync-status.ok {
+  color: #1e7e34;
+}
+
+.sync-status.warn {
+  color: #c0392b;
+}
