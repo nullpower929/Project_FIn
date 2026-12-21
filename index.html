@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project_Fin — финансовый калькулятор</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>💰 Финансовый калькулятор</h1>
+    <p class="subtitle">Введите данные — получите расчёт по вашим правилам (BYN)</p>
+
+    <label for="salary">ЗП</label>
+    <input type="number" id="salary" placeholder="например, 2515" min="0" inputmode="decimal">
+
+    <label for="expenses">Траты в месяц</label>
+    <input type="number" id="expenses" placeholder="например, 1500" min="0" inputmode="decimal">
+
+    <button id="calculate">Рассчитать</button>
+
+    <section id="results" class="results hidden">
+      <h2>Результаты</h2>
+      <div class="grid">
+        <div class="result">
+          <span class="name">Капитал для жизни на доходе</span>
+          <span class="value" id="r1">—</span>
+        </div>
+        <div class="result">
+          <span class="name">Потолок обязательных трат</span>
+          <span class="value" id="r2">—</span>
+        </div>
+        <div class="result">
+          <span class="name">Жильё (до 35%)</span>
+          <span class="value" id="r3">—</span>
+        </div>
+        <div class="result">
+          <span class="name">Маленькие радости (до 5%)</span>
+          <span class="value" id="r4">—</span>
+        </div>
+        <div class="result">
+          <span class="name">Подушка безопасности</span>
+          <span class="value" id="r5">—</span>
+        </div>
+        <div class="result">
+          <span class="name">Инвестиции в месяц</span>
+          <span class="value" id="r6">—</span>
+        </div>
+      </div>
+      <p id="status" class="status"></p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
