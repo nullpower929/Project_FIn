@@ -4,12 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Project_Fin — финансовый помощник</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="card">
     <h1>💰 Финансовый помощник</h1>
     <p class="subtitle">План на месяц, дневник трат и контроль перерасхода (BYN)</p>
+
+    <div id="account" class="account hidden">
+      <span id="account-email"></span>
+      <span id="sync-status" class="sync-status"></span>
+      <button id="logout" class="secondary">Выйти</button>
+    </div>
 
     <div id="reminder" class="reminder hidden">
       <span id="reminder-text"></span>
@@ -107,6 +114,17 @@
         <ul id="history-list"></ul>
         <button id="clear-history" class="secondary">Очистить историю</button>
       </section>
+
+      <section id="data-section" class="my-indicators">
+        <h2>💾 Данные и резервная копия</h2>
+        <p class="note">Скачайте файл с данными — это страховка и способ перенести данные на другое устройство.</p>
+        <div class="ind-form">
+          <button id="export-btn" class="secondary">⬇ Скачать данные (файл)</button>
+          <button id="import-btn" class="secondary">⬆ Загрузить данные из файла</button>
+          <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+        </div>
+        <p id="data-status" class="status"></p>
+      </section>
     </section>
 
     <!-- Вкладка: Дневник трат -->
@@ -194,7 +212,33 @@
     </section>
   </main>
 
+  <!-- Этап 8: экран входа (показывается только когда облако настроено) -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <h1>💰 Финансовый помощник</h1>
+      <p class="subtitle">Войдите или зарегистрируйтесь — данные сохранятся в облаке и будут доступны с любого устройства</p>
+
+      <div class="tabs">
+        <button id="auth-tab-login" class="tab active">Вход</button>
+        <button id="auth-tab-register" class="tab">Регистрация</button>
+      </div>
+
+      <label for="auth-email">Email</label>
+      <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+
+      <label for="auth-password">Пароль</label>
+      <input type="password" id="auth-password" placeholder="не менее 6 символов" autocomplete="current-password">
+
+      <p id="auth-error" class="status"></p>
+
+      <button id="auth-submit">Войти</button>
+      <button id="auth-forgot" class="secondary">Забыли пароль?</button>
+    </div>
+  </div>
+
   <script src="chart.umd.min.js"></script>
+  <script src="supabase.min.js"></script>
+  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
