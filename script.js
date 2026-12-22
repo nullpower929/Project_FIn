@@ -562,8 +562,26 @@ function renderExpenseList(items) {
 
 document.getElementById('month-picker').addEventListener('change', renderDiary);
 
-// ===== Графики (этап 5, Chart.js) =====
+// ===== Графики (этап 5, Chart.js; этап 9 — цвета из дизайн-токенов) =====
 const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+// цвет из CSS-переменной текущей темы (светлой или тёмной)
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function chartTooltipStyle() {
+  return {
+    backgroundColor: cssVar('--card-bg'),
+    titleColor: cssVar('--text'),
+    bodyColor: cssVar('--text'),
+    borderColor: cssVar('--border'),
+    borderWidth: 1,
+    padding: 10,
+    cornerRadius: 8,
+    displayColors: true,
+  };
+}
 
 function monthLabel(m) {
   const [y, mo] = m.split('-');
@@ -605,9 +623,9 @@ function renderCharts() {
 
   // 1. Траты по месяцам: столбики по группам + линия суммы потолков
   const datasets = [
-    { type: 'bar', label: '🏠 Жильё', data: stats.map((s) => s.housing), backgroundColor: '#1877f2', stack: 'a' },
-    { type: 'bar', label: '🎉 Радости', data: stats.map((s) => s.joys), backgroundColor: '#f5a623', stack: 'a' },
-    { type: 'bar', label: '🧾 Обязательное', data: stats.map((s) => s.mandatory), backgroundColor: '#43a047', stack: 'a' },
+    { type: 'bar', label: '🏠 Жильё', data: stats.map((s) => s.housing), backgroundColor: cssVar('--housing'), stack: 'a' },
+    { type: 'bar', label: '🎉 Радости', data: stats.map((s) => s.joys), backgroundColor: cssVar('--joys'), stack: 'a' },
+    { type: 'bar', label: '🧾 Обязательное', data: stats.map((s) => s.mandatory), backgroundColor: cssVar('--mandatory'), stack: 'a' },
   ];
 
   if (planTotal !== null) {
@@ -615,7 +633,7 @@ function renderCharts() {
       type: 'line',
       label: 'План на месяц',
       data: stats.map(() => planTotal),
-      borderColor: '#e53935',
+      borderColor: cssVar('--danger'),
       borderDash: [6, 4],
       borderWidth: 2,
       pointRadius: 0,
@@ -632,14 +650,20 @@ function renderCharts() {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { stacked: true },
+        x: {
+          stacked: true,
+          ticks: { color: cssVar('--chart-text') },
+          grid: { color: cssVar('--chart-grid') },
+        },
         y: {
           stacked: true,
-          ticks: { callback: (v) => v.toLocaleString('ru-RU') + ' Br' },
+          ticks: { color: cssVar('--chart-text'), callback: (v) => v.toLocaleString('ru-RU') + ' Br' },
+          grid: { color: cssVar('--chart-grid') },
         },
       },
       plugins: {
         tooltip: {
+          ...chartTooltipStyle(),
           callbacks: {
             label: (ctx) => `${ctx.dataset.label}: ${(ctx.parsed.y ?? ctx.parsed).toLocaleString('ru-RU')} Br`,
           },
@@ -658,7 +682,9 @@ function renderCharts() {
       labels: ['🏠 Жильё', '🎉 Радости', '🧾 Обязательное'],
       datasets: [{
         data: [last.housing, last.joys, last.mandatory],
-        backgroundColor: ['#1877f2', '#f5a623', '#43a047'],
+        backgroundColor: [cssVar('--housing'), cssVar('--joys'), cssVar('--mandatory')],
+        borderColor: cssVar('--card-bg'),
+        borderWidth: 2,
       }],
     },
     options: {
@@ -666,6 +692,7 @@ function renderCharts() {
       maintainAspectRatio: false,
       plugins: {
         tooltip: {
+          ...chartTooltipStyle(),
           callbacks: {
             label: (ctx) => `${ctx.label}: ${ctx.parsed.toLocaleString('ru-RU')} Br`,
           },
@@ -1017,3 +1044,32 @@ if (cloudConfigured) {
     handleSession('INITIAL_SESSION', data.session);
   });
 }
+
+// ===== Этап 9: светлая/тёмная тема =====
+
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function applyTheme(theme, remember) {
+  document.documentElement.setAttribute('data-theme', theme);
+
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#eef2ff');
+
+  if (remember) localStorage.setItem('fin_theme', theme);
+
+  // графики перерисовываем в цветах новой темы
+  const active = document.querySelector('.tab.active');
+  if (active && active.dataset.tab === 'charts') renderCharts();
+}
+
+// тема уже применена скриптом в <head> — просто ставим иконку и подхватываем мету
+applyTheme(currentTheme(), false);
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+});
