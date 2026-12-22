@@ -1,4 +1,91 @@
-/* Этап 2: базовое оформление, адаптивное под телефон */
+/* ============================================================
+   Этап 9: дизайн — финтех-градиент + тёмная тема
+   Все цвета — через переменные (design tokens).
+   Светлая тема в :root, тёмная — в [data-theme='dark'].
+   Статистика: синий — любимый цвет ~40% людей и цвет доверия
+   в финтехе; зелёный/красный — семантика «ок/перерасход»;
+   тёмную тему активно используют ~80% пользователей.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: linear-gradient(160deg, #eef2ff 0%, #f6f8fb 45%, #e0f2fe 100%);
+  --card-bg: #ffffff;
+  --card-border: rgba(15, 23, 42, 0.07);
+  --card-shadow: 0 20px 45px -20px rgba(30, 41, 59, 0.28);
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --surface: #f1f5f9;
+  --surface-hover: #e8edf4;
+  --border: #e2e8f0;
+
+  --primary-1: #4f46e5;
+  --primary-2: #2563eb;
+  --primary-grad: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  --primary-grad-hover: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%);
+  --primary-soft: #eef2ff;
+  --primary-shadow: rgba(79, 70, 229, 0.5);
+  --on-primary: #ffffff;
+
+  --ok: #059669;
+  --ok-bg: #ecfdf5;
+  --ok-border: #a7f3d0;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+
+  --housing: #3b82f6;
+  --joys: #f59e0b;
+  --mandatory: #10b981;
+
+  --focus: rgba(79, 70, 229, 0.3);
+  --chart-text: #64748b;
+  --chart-grid: rgba(100, 116, 139, 0.18);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: linear-gradient(160deg, #0b1220 0%, #0f172a 45%, #101a30 100%);
+  --card-bg: #131b2e;
+  --card-border: rgba(148, 163, 184, 0.14);
+  --card-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.65);
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --surface: #1a2338;
+  --surface-hover: #22304a;
+  --border: #2a3752;
+
+  --primary-1: #818cf8;
+  --primary-2: #60a5fa;
+  --primary-grad: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+  --primary-grad-hover: linear-gradient(135deg, #818cf8 0%, #60a5fa 100%);
+  --primary-soft: rgba(99, 102, 241, 0.16);
+  --primary-shadow: rgba(99, 102, 241, 0.45);
+  --on-primary: #ffffff;
+
+  --ok: #34d399;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.35);
+  --danger: #f87171;
+  --danger-bg: rgba(239, 68, 68, 0.13);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --amber: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.12);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --housing: #60a5fa;
+  --joys: #fbbf24;
+  --mandatory: #34d399;
+
+  --focus: rgba(129, 140, 248, 0.4);
+  --chart-text: #94a3b8;
+  --chart-grid: rgba(148, 163, 184, 0.16);
+}
 
 * {
   box-sizing: border-box;
@@ -7,33 +94,62 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f0f2f5;
-  color: #1c1e21;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   padding: 16px;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Плавная смена темы на ключевых элементах */
+.card,
+.result,
+.tab,
+.tabs,
+.account,
+.auth-card,
+.reminder,
+.hint,
+li,
+input,
+select {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
 .card {
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
   width: 100%;
   max-width: 560px;
-  padding: 24px;
+  padding: 28px 24px;
   margin-top: 24px;
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.55rem;
   margin-bottom: 4px;
+  padding-right: 52px; /* место под кнопку темы */
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.logo-text {
+  background: var(--primary-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .subtitle {
-  color: #65676b;
+  color: var(--text-muted);
   font-size: 0.95rem;
   margin-bottom: 20px;
 }
@@ -44,39 +160,82 @@ label {
   margin: 14px 0 6px;
 }
 
-input {
+input,
+select {
   width: 100%;
-  padding: 12px;
-  font-size: 1.1rem;
-  border: 1px solid #ccd0d5;
-  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 1.05rem;
+  color: var(--text);
+  background: var(--card-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
 }
 
-input:focus {
-  outline: 2px solid #1877f2;
-  border-color: transparent;
+input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary-1);
+  box-shadow: 0 0 0 4px var(--focus);
 }
 
 button {
   width: 100%;
   margin-top: 20px;
   padding: 14px;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #fff;
-  background: #1877f2;
+  color: var(--on-primary);
+  background: var(--primary-grad);
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
+  box-shadow: 0 8px 20px -8px var(--primary-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease,
+    background 0.3s ease, background-color 0.3s ease;
 }
 
 button:hover {
-  background: #145dbf;
+  background: var(--primary-grad-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px var(--primary-shadow);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+button.secondary {
+  width: auto;
+  margin-top: 12px;
+  padding: 9px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+button.secondary:hover {
+  background: var(--surface-hover);
+  transform: none;
+  box-shadow: none;
 }
 
 .results {
   margin-top: 24px;
-  border-top: 1px solid #e4e6eb;
+  border-top: 1px solid var(--border);
   padding-top: 16px;
 }
 
@@ -98,39 +257,47 @@ button:hover {
 }
 
 .result {
-  background: #f0f2f5;
-  border-radius: 10px;
-  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: background-color 0.3s ease, border-color 0.3s ease,
+    transform 0.15s ease;
+}
+
+.result:hover {
+  transform: translateY(-2px);
 }
 
 .result .name {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--text-muted);
 }
 
 .result .value {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .status {
   margin-top: 12px;
   font-size: 0.9rem;
-  color: #65676b;
+  color: var(--text-muted);
 }
 
 .hidden {
   display: none;
 }
 
-/* --- История (этап 3) --- */
+/* --- История расчётов --- */
 
 .history {
   margin-top: 24px;
-  border-top: 1px solid #e4e6eb;
+  border-top: 1px solid var(--border);
   padding-top: 16px;
 }
 
@@ -147,8 +314,9 @@ button:hover {
 }
 
 #history-list li {
-  background: #f0f2f5;
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -157,7 +325,7 @@ button:hover {
 }
 
 .history-date {
-  color: #65676b;
+  color: var(--text-muted);
   font-size: 0.8rem;
 }
 
@@ -166,53 +334,50 @@ button:hover {
 }
 
 .history-result {
-  color: #1877f2;
+  color: var(--primary-2);
   font-weight: 600;
 }
 
-button.secondary {
-  width: auto;
-  margin-top: 12px;
-  padding: 8px 16px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #1c1e21;
-  background: #e4e6eb;
-}
-
-button.secondary:hover {
-  background: #d8dadf;
-}
-
-/* --- Вкладки и дневник трат (этап 4) --- */
+/* --- Вкладки и дневник трат --- */
 
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   margin-bottom: 20px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 .tab {
   flex: 1;
   width: auto;
   margin-top: 0;
-  padding: 12px;
-  font-size: 1rem;
-  color: #1c1e21;
-  background: #e4e6eb;
+  padding: 11px 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: 10px;
+  box-shadow: none;
 }
 
 .tab:hover {
-  background: #d8dadf;
+  color: var(--text);
+  background: var(--surface-hover);
+  transform: none;
+  box-shadow: none;
 }
 
 .tab.active {
-  color: #fff;
-  background: #1877f2;
+  color: var(--on-primary);
+  background: var(--primary-grad);
+  box-shadow: 0 6px 14px -6px var(--primary-shadow);
 }
 
 .tab.active:hover {
-  background: #145dbf;
+  background: var(--primary-grad-hover);
 }
 
 .tab-content h2 {
@@ -223,8 +388,10 @@ button.secondary:hover {
 .hint {
   padding: 14px;
   font-size: 0.95rem;
-  background: #fff3cd;
-  border-radius: 10px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-left: 4px solid var(--amber);
+  border-radius: 12px;
 }
 
 #custom-category.hidden {
@@ -251,16 +418,6 @@ button.secondary:hover {
   gap: 10px;
 }
 
-.expense-form input,
-.expense-form select {
-  width: 100%;
-  padding: 12px;
-  font-size: 1rem;
-  border: 1px solid #ccd0d5;
-  border-radius: 8px;
-  background: #fff;
-}
-
 .expense-form button {
   grid-column: 1 / -1;
 }
@@ -277,22 +434,21 @@ button.secondary:hover {
   flex-wrap: wrap;
   margin-top: 10px;
   padding: 12px;
-  background: #f0f2f5;
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
 #custom-category input {
   flex: 1;
   min-width: 140px;
   padding: 10px;
-  border: 1px solid #ccd0d5;
-  border-radius: 8px;
+  font-size: 0.95rem;
 }
 
 #custom-category select {
   padding: 10px;
-  border: 1px solid #ccd0d5;
-  border-radius: 8px;
+  font-size: 0.95rem;
 }
 
 #custom-category button {
@@ -302,11 +458,15 @@ button.secondary:hover {
 }
 
 .summary.ok {
-  background: #e6f4ea;
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  border-left: 4px solid var(--ok);
 }
 
 .summary.over {
-  background: #fdecea;
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  border-left: 4px solid var(--danger);
 }
 
 .summary .detail {
@@ -314,12 +474,20 @@ button.secondary:hover {
   font-weight: 600;
 }
 
+.summary.ok .value {
+  color: var(--ok);
+}
+
+.summary.over .value {
+  color: var(--danger);
+}
+
 .summary.ok .detail {
-  color: #1e7e34;
+  color: var(--ok);
 }
 
 .summary.over .detail {
-  color: #c0392b;
+  color: var(--danger);
 }
 
 #expense-list {
@@ -336,13 +504,19 @@ button.secondary:hover {
   gap: 8px;
   padding: 10px 12px;
   font-size: 0.9rem;
-  background: #f0f2f5;
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+#expense-list li:hover {
+  background: var(--surface-hover);
 }
 
 #expense-list li.empty {
   justify-content: center;
-  color: #65676b;
+  color: var(--text-muted);
 }
 
 .exp-info {
@@ -353,6 +527,7 @@ button.secondary:hover {
 
 .exp-amount {
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 #expense-list .del {
@@ -360,15 +535,21 @@ button.secondary:hover {
   margin-top: 0;
   padding: 6px 10px;
   font-size: 0.85rem;
-  color: #1c1e21;
-  background: #e4e6eb;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
 #expense-list .del:hover {
-  background: #d8dadf;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  transform: none;
+  box-shadow: none;
 }
 
-/* --- Графики (этап 5) --- */
+/* --- Графики --- */
 
 .chart-box {
   position: relative;
@@ -381,7 +562,7 @@ button.secondary:hover {
   margin: 0 auto;
 }
 
-/* --- Этап 6: баннер-напоминание и свои показатели --- */
+/* --- Баннер-напоминание и свои показатели --- */
 
 .reminder {
   display: flex;
@@ -391,9 +572,10 @@ button.secondary:hover {
   margin-bottom: 16px;
   padding: 12px 14px;
   font-size: 0.95rem;
-  background: #fff3cd;
-  border: 1px solid #ffe08a;
-  border-radius: 10px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-left: 4px solid var(--amber);
+  border-radius: 12px;
 }
 
 .reminder.hidden {
@@ -404,18 +586,23 @@ button.secondary:hover {
   width: auto;
   margin-top: 0;
   padding: 4px 10px;
-  color: #65676b;
+  color: var(--text-muted);
   background: transparent;
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .reminder .rem-close:hover {
-  background: rgba(0, 0, 0, 0.08);
+  color: var(--text);
+  background: rgba(127, 127, 127, 0.15);
+  transform: none;
+  box-shadow: none;
 }
 
 .my-indicators {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #e4e6eb;
+  border-top: 1px solid var(--border);
 }
 
 .my-indicators h2 {
@@ -432,16 +619,6 @@ button.secondary:hover {
   .ind-form {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.ind-form input,
-.ind-form select {
-  width: 100%;
-  padding: 12px;
-  font-size: 1rem;
-  background: #fff;
-  border: 1px solid #ccd0d5;
-  border-radius: 8px;
 }
 
 .ind-form button {
@@ -464,18 +641,23 @@ button.secondary:hover {
   margin-top: 0;
   padding: 2px 8px;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--text-muted);
   background: transparent;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 .ind-del:hover {
-  background: rgba(0, 0, 0, 0.08);
+  color: var(--danger);
+  background: var(--danger-bg);
+  transform: none;
+  box-shadow: none;
 }
 
 .note {
   margin-top: 8px;
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--text-muted);
 }
 
 /* --- Этап 8: вход, облако, резервная копия --- */
@@ -484,7 +666,7 @@ button.secondary:hover {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #f0f2f5;
+  background: var(--bg);
   overflow-y: auto;
   display: flex;
   justify-content: center;
@@ -497,18 +679,32 @@ button.secondary:hover {
 }
 
 .auth-card {
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
   width: 100%;
   max-width: 420px;
-  padding: 24px;
+  padding: 28px 24px;
   margin-top: 32px;
+  overflow: hidden;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--primary-grad);
 }
 
 .auth-card h1 {
   font-size: 1.4rem;
   margin-bottom: 4px;
+  padding-right: 0;
 }
 
 #auth-error:not(:empty) {
@@ -516,11 +712,11 @@ button.secondary:hover {
 }
 
 #auth-error.err {
-  color: #c0392b;
+  color: var(--danger);
 }
 
 #auth-error.ok {
-  color: #1e7e34;
+  color: var(--ok);
 }
 
 #auth-forgot {
@@ -533,10 +729,11 @@ button.secondary:hover {
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 14px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   font-size: 0.85rem;
-  background: #f0f2f5;
-  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
 .account.hidden {
@@ -556,13 +753,43 @@ button.secondary:hover {
 }
 
 .sync-status {
-  color: #65676b;
+  color: var(--text-muted);
 }
 
 .sync-status.ok {
-  color: #1e7e34;
+  color: var(--ok);
+  font-weight: 600;
 }
 
 .sync-status.warn {
-  color: #c0392b;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* --- Этап 9: кнопка темы --- */
+
+.theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.theme-toggle:hover {
+  background: var(--surface-hover);
+  transform: rotate(18deg) scale(1.06);
+  box-shadow: none;
 }

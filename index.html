@@ -3,13 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eef2ff">
   <title>Project_Fin — финансовый помощник</title>
   <link rel="icon" href="data:,">
+  <script>
+    // Этап 9: применяем сохранённую/системную тему до первой отрисовки — без «мигания»
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('fin_theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="card">
-    <h1>💰 Финансовый помощник</h1>
+    <button id="theme-toggle" class="theme-toggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
+    <h1><span class="logo-emoji">💰</span> <span class="logo-text">Финансовый помощник</span></h1>
     <p class="subtitle">План на месяц, дневник трат и контроль перерасхода (BYN)</p>
 
     <div id="account" class="account hidden">
@@ -215,7 +228,7 @@
   <!-- Этап 8: экран входа (показывается только когда облако настроено) -->
   <div id="auth-screen" class="auth-screen hidden">
     <div class="auth-card">
-      <h1>💰 Финансовый помощник</h1>
+      <h1><span class="logo-emoji">💰</span> <span class="logo-text">Финансовый помощник</span></h1>
       <p class="subtitle">Войдите или зарегистрируйтесь — данные сохранятся в облаке и будут доступны с любого устройства</p>
 
       <div class="tabs">
