@@ -5,6 +5,7 @@ const LS = {
   expenses: 'fin_expenses',
   incomes: 'fin_incomes',
   capital: 'fin_capital',
+  rates: 'fin_rates',
   categories: 'fin_custom_categories',
   indicators: 'fin_custom_indicators',
   reminder: 'fin_reminder_dismissed',
@@ -52,6 +53,105 @@ function formatMoney(value, currency) {
   const num = Number(value) || 0;
   const sym = (CURRENCIES[currency] && CURRENCIES[currency].symbol) || currency;
   return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ' + sym;
+}
+
+// ===== Этап 12: курсы валют (подтягиваются при открытии) =====
+// Источники: НБРБ (официальный курс РБ) → запасной er-api.com.
+// Кэшируются в localStorage: без интернета работают сохранённые курсы.
+
+const RATE_SOURCES = [
+  {
+    name: 'НБРБ',
+    url: 'https://api.nbrb.by/exrates/rates?periodicity=0',
+    parse: (data) => {
+      const out = { BYN: 1 };
+      for (const row of data) {
+        const code = row.Cur_Abbreviation;
+        if (code === 'USD' || code === 'EUR') {
+          // Cur_Scale: сколько единиц валюты соответствует курсу (обычно 1)
+          out[code] = row.Cur_OfficialRate / (row.Cur_Scale || 1);
+        }
+      }
+      return out.BYN && out.USD && out.EUR ? out : null;
+    },
+  },
+  {
+    name: 'er-api',
+    url: 'https://open.er-api.com/v6/latest/USD',
+    parse: (data) => {
+      if (!data || !data.rates || !data.rates.BYN) return null;
+      // база USD: сколько BYN за 1 USD; EUR → BYN через USD
+      return { BYN: 1, USD: data.rates.BYN, EUR: data.rates.BYN / data.rates.EUR };
+    },
+  },
+];
+
+function getRates() {
+  return load(LS.rates, null); // { BYN:1, USD:3.0155, EUR:3.222, date:'2026-12-27', source:'НБРБ' }
+}
+
+// Сколько BYN в единице валюты (1 если курса нет или это BYN)
+function rateFor(currency) {
+  if (currency === 'BYN') return 1;
+  const rates = getRates();
+  if (!rates || !rates[currency]) return null; // нет курса — считаем не сможем
+  return rates[currency];
+}
+
+// Перевод суммы в BYN. Возвращает null, если курс неизвестен.
+function toBYN(amount, currency) {
+  if (currency === 'BYN') return Number(amount) || 0;
+  const r = rateFor(currency);
+  if (r === null) return null;
+  return (Number(amount) || 0) * r;
+}
+
+async function fetchRates() {
+  const statusEl = document.getElementById('rate-status');
+  if (statusEl) statusEl.textContent = 'Обновляю курсы…';
+
+  for (const src of RATE_SOURCES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(src.url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const parsed = src.parse(await res.json());
+      if (!parsed) continue;
+
+      parsed.date = todayStr();
+      parsed.source = src.name;
+      localStorage.setItem(LS.rates, JSON.stringify(parsed));
+      renderRateStatus();
+      renderCapital(); // пересчитать всё в BYN по новому курсу
+      return parsed;
+    } catch {
+      // пробуем следующий источник
+    }
+  }
+
+  // ни один источник не ответил — оставляем кэш (или пусто)
+  renderRateStatus();
+  renderCapital();
+  return null;
+}
+
+function renderRateStatus() {
+  const el = document.getElementById('rate-status');
+  if (!el) return;
+  const rates = getRates();
+
+  if (!rates || !rates.date) {
+    el.textContent = '⚠ Курсы ещё не загружались — нужны для пересчёта USD/EUR в BYN.';
+    el.className = 'status rate-warn';
+    return;
+  }
+
+  const usd = rates.USD ? `1 $ = ${formatBYN(rates.USD)}` : '';
+  const eur = rates.EUR ? `1 € = ${formatBYN(rates.EUR)}` : '';
+  el.textContent = `Курсы от ${rates.date.split('-').reverse().join('.')} (${rates.source}) · ${[usd, eur].filter(Boolean).join(' · ')}`;
+  el.className = 'status rate-ok';
 }
 
 function pad(n) {
@@ -703,9 +803,10 @@ function renderIncomeList(items) {
   }
 }
 
-// Общий баланс: BYN-капитал + все доходы − все траты (за всё время)
+// Общий баланс: весь капитал (в BYN по курсу) + все доходы − все траты
 function renderBalance() {
-  const capital = getCapitalBYN();
+  const capInfo = getCapitalBYNInfo();
+  const capital = capInfo.sum;
   const totalIncome = getIncomes().reduce((sum, i) => sum + i.amount, 0);
   const totalExpense = getExpenses().reduce((sum, e) => sum + e.amount, 0);
   const balance = capital + totalIncome - totalExpense;
@@ -719,14 +820,21 @@ function renderBalance() {
   // отрицательный баланс — подсветим красным
   valueEl.classList.toggle('negative', balance < 0);
 
-  // Этап 11: другие валюты капитала (без пересчёта — показываем отдельно)
+  // Этап 12: из чего складывается капитал (с пересчётом по курсу)
   const curEl = document.getElementById('balance-currencies');
   const totals = getCapitalTotals();
-  const others = Object.keys(totals)
-    .filter((c) => c !== 'BYN' && totals[c] > 0)
-    .map((c) => formatMoney(totals[c], c));
-  if (others.length > 0) {
-    curEl.textContent = `капитал в других валютах: ${others.join(' · ')}`;
+  const parts = Object.keys(totals)
+    .filter((c) => totals[c] > 0)
+    .map((c) => {
+      if (c === 'BYN') return formatBYN(totals[c]);
+      const conv = toBYN(totals[c], c);
+      return conv === null
+        ? `${formatMoney(totals[c], c)} (нет курса)`
+        : `${formatMoney(totals[c], c)} → ${formatBYN(conv)}`;
+    });
+
+  if (parts.length > 0) {
+    curEl.textContent = `капитал: ${parts.join(' · ')}`;
     curEl.classList.remove('hidden');
   } else {
     curEl.textContent = '';
@@ -752,9 +860,25 @@ function getCapitalTotals() {
   return totals;
 }
 
-// BYN-часть капитала — участвует в балансе «Всего денег» и прогрессе
+// Капитал в BYN — все валюты пересчитываются по курсу (этап 12).
+// Возвращает { sum, missing: [...валюты без курса] }
+function getCapitalBYNInfo() {
+  const totals = getCapitalTotals();
+  let sum = 0;
+  const missing = [];
+  for (const code of Object.keys(totals)) {
+    const amount = totals[code];
+    if (!amount) continue;
+    const converted = toBYN(amount, code);
+    if (converted === null) missing.push(code);
+    else sum += converted;
+  }
+  return { sum, missing };
+}
+
+// Упрощённый доступ — только сумма в BYN
 function getCapitalBYN() {
-  return getCapitalTotals().BYN || 0;
+  return getCapitalBYNInfo().sum;
 }
 
 function renderCapitalTotals() {
@@ -771,8 +895,30 @@ function renderCapitalTotals() {
   for (const code of codes) {
     const chip = document.createElement('span');
     chip.className = 'capital-chip' + (code === 'BYN' ? ' main' : '');
-    chip.innerHTML = `<span class="code">${code}</span><span class="sum">${formatMoney(totals[code], code)}</span>`;
+
+    let html = `<span class="code">${code}</span><span class="sum">${formatMoney(totals[code], code)}</span>`;
+    if (code !== 'BYN') {
+      const conv = toBYN(totals[code], code);
+      html += conv === null
+        ? '<span class="conv">курс неизвестен</span>'
+        : `<span class="conv">≈ ${formatBYN(conv)}</span>`;
+    }
+    chip.innerHTML = html;
     box.appendChild(chip);
+  }
+
+  // итог всего капитала в BYN
+  const info = getCapitalBYNInfo();
+  const total = document.createElement('span');
+  total.className = 'capital-chip total';
+  total.innerHTML = `<span class="code">ИТОГО</span><span class="sum">${formatBYN(info.sum)}</span>`;
+  box.appendChild(total);
+
+  if (info.missing.length > 0) {
+    const warn = document.createElement('span');
+    warn.className = 'capital-chip empty';
+    warn.textContent = `нет курса: ${info.missing.join(', ')}`;
+    box.appendChild(warn);
   }
 }
 
@@ -1034,6 +1180,10 @@ renderDiary();
 renderCapital();
 renderCustomIndicators();
 checkReminder();
+
+// Этап 12: курсы валют подтягиваются при каждом открытии
+renderRateStatus();
+fetchRates();
 
 // ===== Этап 8: вход, облако (Supabase), резервная копия =====
 
