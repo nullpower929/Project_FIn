@@ -147,10 +147,27 @@
       </div>
 
       <div id="diary">
+        <!-- Этап 10: общий баланс — сколько денег есть на самом деле -->
+        <div class="balance-card">
+          <span class="balance-label">💰 Всего денег (капитал + доходы − траты)</span>
+          <span class="balance-value" id="balance-value">—</span>
+          <span class="balance-detail" id="balance-detail"></span>
+        </div>
+
         <div class="month-row">
           <label for="month-picker">Месяц:</label>
           <input type="month" id="month-picker">
         </div>
+
+        <h2>Добавить доход</h2>
+        <div class="expense-form">
+          <input type="number" id="inc-amount" placeholder="Сумма, Br" min="0" step="0.01" inputmode="decimal" aria-label="Сумма дохода">
+          <select id="inc-type" aria-label="Вид дохода"></select>
+          <input type="text" id="inc-comment" placeholder="Комментарий (необязательно)" aria-label="Комментарий дохода">
+          <input type="date" id="inc-date" aria-label="Дата дохода">
+          <button id="add-income">Добавить доход</button>
+        </div>
+        <p id="income-status" class="status"></p>
 
         <h2>Добавить трату</h2>
         <div class="expense-form">
@@ -175,6 +192,11 @@
 
         <h2>Итоги месяца</h2>
         <div class="grid">
+          <div class="result summary" id="sum-income">
+            <span class="name">📥 Доходы за месяц</span>
+            <span class="value">—</span>
+            <span class="detail">—</span>
+          </div>
           <div class="result summary" id="sum-housing">
             <span class="name">🏠 Жильё — потолок 35% от ЗП</span>
             <span class="value">—</span>
@@ -198,6 +220,9 @@
         </div>
 
         <p id="forecast" class="status"></p>
+
+        <h2>📥 Доходы за месяц</h2>
+        <ul id="income-list"></ul>
 
         <h2>Записи за месяц</h2>
         <ul id="expense-list"></ul>
