@@ -678,6 +678,35 @@ button.secondary:hover {
   font-weight: 800;
 }
 
+.capital-chip .conv {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-chip.total {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+.capital-chip.total .code {
+  color: var(--ok);
+}
+
+.capital-chip.total .sum {
+  color: var(--ok);
+}
+
+.rate-ok {
+  color: var(--text-muted);
+}
+
+.rate-warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+
 .capital-chip.main {
   background: var(--primary-soft);
   border-color: var(--primary-1);
