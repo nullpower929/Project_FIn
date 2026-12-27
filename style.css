@@ -640,6 +640,128 @@ button.secondary:hover {
   box-shadow: none;
 }
 
+/* --- Этап 11: капитал в разных валютах --- */
+
+#capital-section h3 {
+  font-size: 1rem;
+  margin: 18px 0 10px;
+  color: var(--text);
+}
+
+.capital-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.capital-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-chip .code {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
+.capital-chip .sum {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.capital-chip.main {
+  background: var(--primary-soft);
+  border-color: var(--primary-1);
+}
+
+.capital-chip.main .code {
+  color: var(--primary-1);
+}
+
+.capital-chip.empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: transparent;
+  border-style: dashed;
+}
+
+.cur-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary-1);
+  background: var(--primary-soft);
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+#capital-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#capital-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary-1);
+  border-radius: 12px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+#capital-list li:hover {
+  background: var(--surface-hover);
+}
+
+#capital-list li.empty {
+  justify-content: center;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+}
+
+#capital-list .del {
+  width: auto;
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+#capital-list .del:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  transform: none;
+  box-shadow: none;
+}
+
+.balance-currencies {
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
 /* --- Графики --- */
 
 .chart-box {

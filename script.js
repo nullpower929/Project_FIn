@@ -4,6 +4,7 @@ const LS = {
   plan: 'fin_plan',
   expenses: 'fin_expenses',
   incomes: 'fin_incomes',
+  capital: 'fin_capital',
   categories: 'fin_custom_categories',
   indicators: 'fin_custom_indicators',
   reminder: 'fin_reminder_dismissed',
@@ -38,6 +39,19 @@ function save(key, value) {
 
 function formatBYN(value) {
   return value.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' Br';
+}
+
+// ===== Этап 11: валюты капитала =====
+const CURRENCIES = {
+  BYN: { symbol: 'Br', label: 'белорусский рубль' },
+  USD: { symbol: '$', label: 'доллар США' },
+  EUR: { symbol: '€', label: 'евро' },
+};
+
+function formatMoney(value, currency) {
+  const num = Number(value) || 0;
+  const sym = (CURRENCIES[currency] && CURRENCIES[currency].symbol) || currency;
+  return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ' + sym;
 }
 
 function pad(n) {
@@ -166,11 +180,11 @@ document.getElementById('calculate').addEventListener('click', () => {
     return;
   }
 
-  const capital = parseFloat(document.getElementById('capital').value);
+  const capital = getCapitalBYN();
   const r = renderPlanResults(salary, planExpenses, capital);
 
   // сохраняем план — он нужен дневнику для потолков
-  save(LS.plan, { salary, expenses: planExpenses, capital: isNaN(capital) ? null : capital });
+  save(LS.plan, { salary, expenses: planExpenses });
   status.textContent = 'План сохранён — можно вести дневник на вкладке «💸 Дневник трат».';
   saveHistory({ date: new Date().toISOString(), salary, expenses: planExpenses, ...r });
   renderHistory();
@@ -689,11 +703,9 @@ function renderIncomeList(items) {
   }
 }
 
-// Общий баланс: капитал + все доходы − все траты (за всё время)
+// Общий баланс: BYN-капитал + все доходы − все траты (за всё время)
 function renderBalance() {
-  const plan = load(LS.plan, null);
-  const rawCapital = plan ? plan.capital : null;
-  const capital = rawCapital != null && !isNaN(rawCapital) ? Number(rawCapital) : 0;
+  const capital = getCapitalBYN();
   const totalIncome = getIncomes().reduce((sum, i) => sum + i.amount, 0);
   const totalExpense = getExpenses().reduce((sum, e) => sum + e.amount, 0);
   const balance = capital + totalIncome - totalExpense;
@@ -706,7 +718,156 @@ function renderBalance() {
 
   // отрицательный баланс — подсветим красным
   valueEl.classList.toggle('negative', balance < 0);
+
+  // Этап 11: другие валюты капитала (без пересчёта — показываем отдельно)
+  const curEl = document.getElementById('balance-currencies');
+  const totals = getCapitalTotals();
+  const others = Object.keys(totals)
+    .filter((c) => c !== 'BYN' && totals[c] > 0)
+    .map((c) => formatMoney(totals[c], c));
+  if (others.length > 0) {
+    curEl.textContent = `капитал в других валютах: ${others.join(' · ')}`;
+    curEl.classList.remove('hidden');
+  } else {
+    curEl.textContent = '';
+    curEl.classList.add('hidden');
+  }
 }
+
+// ===== Этап 11: журнал пополнений капитала =====
+
+function getCapitalEntries() {
+  return load(LS.capital, []);
+}
+
+// Суммы по валютам: { BYN: 100000, USD: 200, ... }
+function getCapitalTotals() {
+  const totals = {};
+  for (const e of getCapitalEntries()) {
+    const c = e.currency || 'BYN';
+    totals[c] = (totals[c] || 0) + (Number(e.amount) || 0);
+  }
+  // всегда показываем BYN, даже если 0
+  if (totals.BYN === undefined) totals.BYN = 0;
+  return totals;
+}
+
+// BYN-часть капитала — участвует в балансе «Всего денег» и прогрессе
+function getCapitalBYN() {
+  return getCapitalTotals().BYN || 0;
+}
+
+function renderCapitalTotals() {
+  const box = document.getElementById('capital-totals');
+  const totals = getCapitalTotals();
+  box.innerHTML = '';
+
+  const codes = ['BYN', 'USD', 'EUR'].filter((c) => totals[c] !== undefined && totals[c] > 0);
+  if (codes.length === 0) {
+    box.innerHTML = '<span class="capital-chip empty">Пока нет капитала — добавьте первое пополнение</span>';
+    return;
+  }
+
+  for (const code of codes) {
+    const chip = document.createElement('span');
+    chip.className = 'capital-chip' + (code === 'BYN' ? ' main' : '');
+    chip.innerHTML = `<span class="code">${code}</span><span class="sum">${formatMoney(totals[code], code)}</span>`;
+    box.appendChild(chip);
+  }
+}
+
+function addCapital() {
+  const amount = parseFloat(document.getElementById('cap-amount').value);
+  const currency = document.getElementById('cap-currency').value;
+  const date = document.getElementById('cap-date').value || todayStr();
+  const comment = document.getElementById('cap-comment').value.trim();
+  const status = document.getElementById('cap-status');
+
+  if (isNaN(amount) || amount <= 0) {
+    status.textContent = 'Введите сумму пополнения.';
+    return;
+  }
+
+  const list = getCapitalEntries();
+  list.push({
+    id: Date.now() + Math.random(),
+    date,
+    amount,
+    currency,
+    comment,
+  });
+  save(LS.capital, list);
+
+  document.getElementById('cap-amount').value = '';
+  document.getElementById('cap-comment').value = '';
+  status.textContent = `Добавлено: +${formatMoney(amount, currency)}`;
+  renderCapital();
+}
+
+function deleteCapital(id) {
+  save(LS.capital, getCapitalEntries().filter((e) => e.id !== id));
+  document.getElementById('cap-status').textContent = 'Пополнение удалено.';
+  renderCapital();
+}
+
+function renderCapitalList() {
+  const ul = document.getElementById('capital-list');
+  const entries = getCapitalEntries();
+  ul.innerHTML = '';
+
+  if (entries.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Пополнений пока нет.';
+    ul.appendChild(li);
+    return;
+  }
+
+  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+
+  for (const item of sorted) {
+    const li = document.createElement('li');
+    const day = `${item.date.slice(8, 10)}.${item.date.slice(5, 7)}.${item.date.slice(0, 4)}`;
+
+    const info = document.createElement('div');
+    info.className = 'exp-info';
+
+    const main = document.createElement('span');
+    main.innerHTML =
+      `<b>${day}</b> · <span class="cur-badge">${escapeHtml(item.currency || 'BYN')}</span>` +
+      (item.comment ? ` — ${escapeHtml(item.comment)}` : '');
+
+    const amount = document.createElement('span');
+    amount.className = 'exp-amount income-amount';
+    amount.textContent = '+' + formatMoney(item.amount, item.currency || 'BYN');
+
+    info.appendChild(main);
+    info.appendChild(amount);
+
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '✕';
+    del.title = 'Удалить пополнение';
+    del.addEventListener('click', () => deleteCapital(item.id));
+
+    li.appendChild(info);
+    li.appendChild(del);
+    ul.appendChild(li);
+  }
+}
+
+// Полная перерисовка блока капитала + всего, что от него зависит
+function renderCapital() {
+  renderCapitalTotals();
+  renderCapitalList();
+  renderBalance();
+
+  // прогресс к цели зависит от BYN-капитала
+  const plan = load(LS.plan, null);
+  if (plan) renderPlanResults(plan.salary, plan.expenses, getCapitalBYN());
+}
+
+document.getElementById('cap-add').addEventListener('click', addCapital);
 
 // ===== Графики (этап 5, Chart.js; этап 9 — цвета из дизайн-токенов) =====
 const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -865,16 +1026,18 @@ if (localStorage.getItem(LS.indicators) === null) {
 document.getElementById('month-picker').value = currentMonthStr();
 document.getElementById('exp-date').value = todayStr();
 document.getElementById('inc-date').value = todayStr();
+document.getElementById('cap-date').value = todayStr();
 renderCategorySelect();
 renderIncomeTypeSelect();
 renderHistory();
 renderDiary();
+renderCapital();
 renderCustomIndicators();
 checkReminder();
 
 // ===== Этап 8: вход, облако (Supabase), резервная копия =====
 
-const SYNCED_KEYS = [LS.plan, LS.expenses, LS.incomes, LS.history, LS.categories, LS.indicators];
+const SYNCED_KEYS = [LS.plan, LS.expenses, LS.incomes, LS.capital, LS.history, LS.categories, LS.indicators];
 
 // --- данные: сборка/применение пакета ---
 
@@ -934,13 +1097,13 @@ function renderAll() {
   if (plan) {
     document.getElementById('salary').value = plan.salary;
     document.getElementById('expenses').value = plan.expenses;
-    document.getElementById('capital').value = plan.capital ?? '';
     document.getElementById('results').classList.remove('hidden');
-    renderPlanResults(plan.salary, plan.expenses, plan.capital ?? NaN);
+    renderPlanResults(plan.salary, plan.expenses, getCapitalBYN());
   }
   renderCategorySelect();
   renderHistory();
   renderDiary();
+  renderCapital();
   renderCustomIndicators();
   checkReminder();
   const active = document.querySelector('.tab.active');
