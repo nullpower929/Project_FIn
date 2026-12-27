@@ -50,9 +50,6 @@
       <label for="expenses">Плановые траты в месяц</label>
       <input type="number" id="expenses" placeholder="например, 1500" min="0" inputmode="decimal">
 
-      <label for="capital">Текущий капитал (накоплено)</label>
-      <input type="number" id="capital" placeholder="например, 100000 — необязательно" min="0" inputmode="decimal">
-
       <p class="note">Все проценты и потолки считаются от ЗП «на руки».</p>
 
       <button id="calculate">Рассчитать</button>
@@ -104,7 +101,30 @@
             <span class="value" id="p3">—</span>
           </div>
         </div>
-        <p class="status">Цель — траты × 300 (правило 4%). Капитал вводится в поле выше.</p>
+        <p class="status">Цель — траты × 300 (правило 4%). Капитал считается из журнала ниже.</p>
+      </section>
+
+      <section id="capital-section" class="my-indicators">
+        <h2>🏦 Текущий капитал</h2>
+        <p class="note">Капитал в разных валютах считается отдельно, без пересчёта. В общий баланс «💰 Всего денег» идёт только BYN-часть.</p>
+
+        <div class="capital-totals" id="capital-totals"></div>
+
+        <div class="ind-form">
+          <input type="number" id="cap-amount" placeholder="Сумма пополнения" min="0" step="0.01" inputmode="decimal" aria-label="Сумма пополнения">
+          <select id="cap-currency" aria-label="Валюта">
+            <option value="BYN">BYN — белорусский рубль</option>
+            <option value="USD">USD — доллар США</option>
+            <option value="EUR">EUR — евро</option>
+          </select>
+          <input type="date" id="cap-date" aria-label="Дата пополнения">
+          <input type="text" id="cap-comment" placeholder="Комментарий (необязательно)" aria-label="Комментарий пополнения">
+          <button id="cap-add">Добавить пополнение</button>
+        </div>
+        <p id="cap-status" class="status"></p>
+
+        <h3>История пополнений</h3>
+        <ul id="capital-list"></ul>
       </section>
 
       <section id="my-indicators" class="my-indicators">
@@ -147,11 +167,12 @@
       </div>
 
       <div id="diary">
-        <!-- Этап 10: общий баланс — сколько денег есть на самом деле -->
+        <!-- Этап 10/11: общий баланс — сколько денег есть на самом деле -->
         <div class="balance-card">
-          <span class="balance-label">💰 Всего денег (капитал + доходы − траты)</span>
+          <span class="balance-label">💰 Всего денег (BYN)</span>
           <span class="balance-value" id="balance-value">—</span>
           <span class="balance-detail" id="balance-detail"></span>
+          <span class="balance-currencies hidden" id="balance-currencies"></span>
         </div>
 
         <div class="month-row">
