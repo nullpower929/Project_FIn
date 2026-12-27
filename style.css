@@ -549,6 +549,97 @@ button.secondary:hover {
   box-shadow: none;
 }
 
+/* --- Этап 10: баланс и доходы --- */
+
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  background: var(--primary-grad);
+  border-radius: 16px;
+  color: var(--on-primary);
+  box-shadow: 0 12px 28px -12px var(--primary-shadow);
+}
+
+.balance-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.balance-value {
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.balance-value.negative {
+  color: #ffe4e4;
+}
+
+.balance-detail {
+  font-size: 0.82rem;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.income-amount {
+  color: var(--ok);
+}
+
+#income-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#income-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ok);
+  border-radius: 12px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+#income-list li:hover {
+  background: var(--surface-hover);
+}
+
+#income-list li.empty {
+  justify-content: center;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+}
+
+#income-list .del {
+  width: auto;
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+#income-list .del:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  transform: none;
+  box-shadow: none;
+}
+
 /* --- Графики --- */
 
 .chart-box {

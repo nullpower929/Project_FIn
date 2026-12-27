@@ -3,6 +3,7 @@ const LS = {
   history: 'fin_history',
   plan: 'fin_plan',
   expenses: 'fin_expenses',
+  incomes: 'fin_incomes',
   categories: 'fin_custom_categories',
   indicators: 'fin_custom_indicators',
   reminder: 'fin_reminder_dismissed',
@@ -84,6 +85,16 @@ const DEFAULT_CATEGORIES = [
 function getAllCategories() {
   return [...DEFAULT_CATEGORIES, ...load(LS.categories, [])];
 }
+
+// ===== Этап 10: доходы — готовые виды =====
+const INCOME_TYPES = [
+  '💰 Зарплата',
+  '💼 Премия',
+  '🔧 Подработка',
+  '🎁 Подарок',
+  '↩️ Возврат',
+  '📦 Прочее',
+];
 
 // ===== Вкладки =====
 document.querySelectorAll('.tab').forEach((btn) => {
@@ -512,6 +523,22 @@ function renderDiary() {
     forecastEl.textContent = `Факт ${formatBYN(totalFact)} из плана ${formatBYN(plan.expenses)}`;
   }
 
+  // Этап 10: доходы за месяц + общий баланс
+  const incomeItems = getIncomes().filter((i) => i.date.startsWith(month));
+  const totalIncome = incomeItems.reduce((sum, i) => sum + i.amount, 0);
+
+  const incomeCard = document.getElementById('sum-income');
+  incomeCard.querySelector('.value').textContent = formatBYN(totalIncome);
+  incomeCard.querySelector('.detail').textContent =
+    incomeItems.length > 0
+      ? `записей: ${incomeItems.length} · нет потолка — это поступления`
+      : 'пока нет записей';
+  incomeCard.classList.toggle('ok', totalIncome > 0);
+  incomeCard.classList.remove('over');
+
+  renderIncomeList(incomeItems);
+  renderBalance();
+
   renderExpenseList(items);
 }
 
@@ -561,6 +588,125 @@ function renderExpenseList(items) {
 }
 
 document.getElementById('month-picker').addEventListener('change', renderDiary);
+
+// ===== Этап 10: журнал доходов =====
+
+function getIncomes() {
+  return load(LS.incomes, []);
+}
+
+function renderIncomeTypeSelect() {
+  const select = document.getElementById('inc-type');
+  const current = select.value;
+  select.innerHTML = '';
+
+  for (const type of INCOME_TYPES) {
+    const opt = document.createElement('option');
+    opt.value = type;
+    opt.textContent = type;
+    select.appendChild(opt);
+  }
+
+  if (current && INCOME_TYPES.includes(current)) select.value = current;
+}
+
+document.getElementById('add-income').addEventListener('click', () => {
+  const amount = parseFloat(document.getElementById('inc-amount').value);
+  const type = document.getElementById('inc-type').value;
+  const comment = document.getElementById('inc-comment').value.trim();
+  const date = document.getElementById('inc-date').value || todayStr();
+  const status = document.getElementById('income-status');
+
+  if (isNaN(amount) || amount <= 0) {
+    status.textContent = 'Введите сумму дохода.';
+    return;
+  }
+
+  const list = getIncomes();
+  list.push({
+    id: Date.now() + Math.random(),
+    date,
+    amount,
+    type,
+    comment,
+  });
+  save(LS.incomes, list);
+
+  document.getElementById('inc-amount').value = '';
+  document.getElementById('inc-comment').value = '';
+  document.getElementById('month-picker').value = date.slice(0, 7);
+  status.textContent = `Добавлено: ${formatBYN(amount)} — ${type}`;
+  renderDiary();
+});
+
+function deleteIncome(id) {
+  save(LS.incomes, getIncomes().filter((i) => i.id !== id));
+  renderDiary();
+}
+
+function renderIncomeList(items) {
+  const ul = document.getElementById('income-list');
+  ul.innerHTML = '';
+
+  if (items.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Доходов за этот месяц пока нет.';
+    ul.appendChild(li);
+    return;
+  }
+
+  const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
+
+  for (const item of sorted) {
+    const li = document.createElement('li');
+    const day = `${item.date.slice(8, 10)}.${item.date.slice(5, 7)}`;
+
+    const info = document.createElement('div');
+    info.className = 'exp-info';
+
+    const main = document.createElement('span');
+    main.innerHTML =
+      `<b>${day}</b> · ${escapeHtml(item.type)}` +
+      (item.comment ? ` — ${escapeHtml(item.comment)}` : '');
+
+    const amount = document.createElement('span');
+    amount.className = 'exp-amount income-amount';
+    amount.textContent = '+' + formatBYN(item.amount);
+
+    info.appendChild(main);
+    info.appendChild(amount);
+
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '✕';
+    del.title = 'Удалить запись';
+    del.addEventListener('click', () => deleteIncome(item.id));
+
+    li.appendChild(info);
+    li.appendChild(del);
+    ul.appendChild(li);
+  }
+}
+
+// Общий баланс: капитал + все доходы − все траты (за всё время)
+function renderBalance() {
+  const plan = load(LS.plan, null);
+  const rawCapital = plan ? plan.capital : null;
+  const capital = rawCapital != null && !isNaN(rawCapital) ? Number(rawCapital) : 0;
+  const totalIncome = getIncomes().reduce((sum, i) => sum + i.amount, 0);
+  const totalExpense = getExpenses().reduce((sum, e) => sum + e.amount, 0);
+  const balance = capital + totalIncome - totalExpense;
+
+  const valueEl = document.getElementById('balance-value');
+  const detailEl = document.getElementById('balance-detail');
+  valueEl.textContent = formatBYN(balance);
+  detailEl.textContent =
+    `капитал ${formatBYN(capital)} + доходы ${formatBYN(totalIncome)} − траты ${formatBYN(totalExpense)}`;
+
+  // отрицательный баланс — подсветим красным
+  valueEl.classList.toggle('negative', balance < 0);
+}
 
 // ===== Графики (этап 5, Chart.js; этап 9 — цвета из дизайн-токенов) =====
 const MONTH_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -718,7 +864,9 @@ if (localStorage.getItem(LS.indicators) === null) {
 // ===== Инициализация =====
 document.getElementById('month-picker').value = currentMonthStr();
 document.getElementById('exp-date').value = todayStr();
+document.getElementById('inc-date').value = todayStr();
 renderCategorySelect();
+renderIncomeTypeSelect();
 renderHistory();
 renderDiary();
 renderCustomIndicators();
@@ -726,7 +874,7 @@ checkReminder();
 
 // ===== Этап 8: вход, облако (Supabase), резервная копия =====
 
-const SYNCED_KEYS = [LS.plan, LS.expenses, LS.history, LS.categories, LS.indicators];
+const SYNCED_KEYS = [LS.plan, LS.expenses, LS.incomes, LS.history, LS.categories, LS.indicators];
 
 // --- данные: сборка/применение пакета ---
 
